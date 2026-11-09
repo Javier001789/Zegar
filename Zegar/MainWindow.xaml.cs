@@ -28,7 +28,7 @@ namespace Zegar
         {
             DateTime teraz = DateTime.Now;
             txtGodzina.Text = teraz.ToString("HH:mm:ss");
-            txtData.Text = teraz.ToString("dddd, d MMMM yyyy", pl);
+            txtData.Text = teraz.ToString("dddd, d MMMM yyyy", pl); 
         }
     }
 }
