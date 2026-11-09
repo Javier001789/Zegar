@@ -14,10 +14,10 @@ namespace Zegar
         {
             InitializeComponent();
 
-            // показать время сразу, а не 00:00:00
+            
             Odswiez();
 
-            // таймер раз в секунду
+           
             timer = new DispatcherTimer();
             timer.Interval = TimeSpan.FromSeconds(1);
             timer.Tick += (s, e) => Odswiez();
