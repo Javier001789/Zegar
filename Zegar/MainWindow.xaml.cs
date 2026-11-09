@@ -14,10 +14,8 @@ namespace Zegar
         {
             InitializeComponent();
 
-            
             Odswiez();
 
-           
             timer = new DispatcherTimer();
             timer.Interval = TimeSpan.FromSeconds(1);
             timer.Tick += (s, e) => Odswiez();
@@ -28,7 +26,8 @@ namespace Zegar
         {
             DateTime teraz = DateTime.Now;
             txtGodzina.Text = teraz.ToString("HH:mm:ss");
-            txtData.Text = teraz.ToString("dddd, d MMMM yyyy", pl); 
+            txtData.Text = teraz.ToString("dddd, d MMMM yyyy", pl);
+            txtTydzien.Text = "Tydzień " + ISOWeek.GetWeekOfYear(teraz);
         }
     }
 }
