@@ -1,7 +1,7 @@
 ﻿using System;
-using System.Diagnostics;
 using System.Globalization;
 using System.Net.Http;
+using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Threading;
@@ -13,17 +13,19 @@ namespace Zegar
         private DispatcherTimer timer;
         private CultureInfo pl = new CultureInfo("pl-PL");
 
-
-        private static readonly HttpClient client = new HttpClient();
-
+        
+        private static readonly HttpClient client = new HttpClient
+        {
+            Timeout = TimeSpan.FromSeconds(10)
+        };
 
         private const string UrlWarszawa =
             "https://api.open-meteo.com/v1/forecast?latitude=52.23&longitude=21.01" +
-            "&current=temperature_2m,relative_humidity_2m,wind_speed_10m";
+            "&current=temperature_2m,wind_speed_10m,weather_code";
 
         private const string UrlKrakow =
             "https://api.open-meteo.com/v1/forecast?latitude=50.06&longitude=19.94" +
-            "&current=temperature_2m,relative_humidity_2m,wind_speed_10m";
+            "&current=temperature_2m,wind_speed_10m,weather_code";
 
         public MainWindow()
         {
@@ -47,48 +49,85 @@ namespace Zegar
 
         private async void btnWarszawa_Click(object sender, RoutedEventArgs e)
         {
-            await PobierzPogode(UrlWarszawa);
+            await PobierzPogode(UrlWarszawa, "Warszawa");
         }
 
         private async void btnKrakow_Click(object sender, RoutedEventArgs e)
         {
-            await PobierzPogode(UrlKrakow);
+            await PobierzPogode(UrlKrakow, "Kraków");
         }
 
-
-        private async Task PobierzPogode(string url)
+       
+        private async Task PobierzPogode(string url, string miasto)
         {
-            txtWynik.Text = "";
-            txtCzas.Text = "";
+            WyczyscWynik();
             txtStatus.Text = "Pobieram...";
             btnWarszawa.IsEnabled = false;
             btnKrakow.IsEnabled = false;
 
-            Stopwatch sw = new Stopwatch();
-            sw.Start();
-
             try
             {
                 string json = await client.GetStringAsync(url);
-                sw.Stop();
 
-                double sekundy = sw.Elapsed.TotalSeconds;
+                
+                using (JsonDocument doc = JsonDocument.Parse(json))
+                {
+                    JsonElement root = doc.RootElement;
+                    JsonElement current = root.GetProperty("current");
+                    JsonElement units = root.GetProperty("current_units");
 
+                    double temperatura = current.GetProperty("temperature_2m").GetDouble();
+                    double wiatr = current.GetProperty("wind_speed_10m").GetDouble();
+                    int kod = current.GetProperty("weather_code").GetInt32();
 
+                    string jednostkaTemp = units.GetProperty("temperature_2m").GetString();
+                    string jednostkaWiatr = units.GetProperty("wind_speed_10m").GetString();
 
-                txtWynik.Text = json;
+                   
+                    txtMiasto.Text = miasto;
+                    txtTemperatura.Text = temperatura.ToString("0.0", pl) + " " + jednostkaTemp;
+                    txtWiatr.Text = "Wiatr: " + wiatr.ToString("0.0", pl) + " " + jednostkaWiatr;
+                    txtOpis.Text = OpisPogody(kod);
+                }
+
                 txtStatus.Text = "Pobrano o " + DateTime.Now.ToString("HH:mm:ss");
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                sw.Stop();
-                txtStatus.Text = "Błąd: " + ex.Message;
+              
+                WyczyscWynik();
+                txtBlad.Text = "Nie udało się pobrać pogody";
+                txtStatus.Text = "";
             }
             finally
             {
                 btnWarszawa.IsEnabled = true;
                 btnKrakow.IsEnabled = true;
             }
+        }
+
+        private void WyczyscWynik()
+        {
+            txtMiasto.Text = "";
+            txtTemperatura.Text = "";
+            txtWiatr.Text = "";
+            txtOpis.Text = "";
+            txtBlad.Text = "";
+        }
+
+        
+        private string OpisPogody(int kod)
+        {
+            return kod switch
+            {
+                0 => "Bezchmurnie",
+                >= 1 and <= 3 => "Zachmurzenie",
+                45 or 48 => "Mgła",
+                >= 61 and <= 65 => "Deszcz",
+                >= 71 and <= 75 => "Śnieg",
+                95 => "Burza",
+                _ => "Nieznana pogoda"
+            };
         }
     }
 }
