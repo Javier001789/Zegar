@@ -13,7 +13,7 @@ namespace Zegar
         private DispatcherTimer timer;
         private CultureInfo pl = new CultureInfo("pl-PL");
 
-        
+
         private static readonly HttpClient client = new HttpClient
         {
             Timeout = TimeSpan.FromSeconds(10)
